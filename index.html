@@ -434,6 +434,92 @@
             display: none;
         }
 
+
+        /* ====== شريط تلاوة الشيخ (داخل الصفحة أو خارجها) ====== */
+        .audio-player-card {
+            background: linear-gradient(135deg, #fffdf9, #f6f1e9);
+            border: 1.5px solid var(--gold-main);
+            border-radius: 16px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            box-shadow: var(--shadow);
+        }
+        .audio-controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .audio-controls-row input {
+            padding: 9px 12px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 9px;
+            font-family: 'Tajawal', sans-serif;
+            font-size: 0.9rem;
+            background: #fff;
+            color: var(--text-dark);
+        }
+        .audio-embed-box {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+            display: none;
+        }
+        .audio-embed-box.active {
+            display: block;
+        }
+        .audio-embed-box iframe {
+            width: 100%;
+            height: 220px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: #000;
+        }
+        .audio-embed-box audio {
+            width: 100%;
+            border-radius: 10px;
+        }
+        .reciter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--beige-soft);
+            border: 1px solid var(--gold-main);
+            color: var(--burgundy-dark);
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .reciter-chip button {
+            background: none;
+            border: none;
+            color: var(--burgundy-main);
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* ====== تحسين التوافق مع التابلت والهاتف ====== */
+        @media (max-width: 1024px) {
+            main.container { padding: 0 12px; }
+            .mushaf-page { padding: 20px 16px; min-height: 460px; }
+            .page-body { font-size: 1.38rem; line-height: 2.25; }
+        }
+        @media (max-width: 680px) {
+            header.top-nav { padding: 10px 12px; justify-content: center; text-align: center; }
+            .logo h1 { font-size: 1.25rem; }
+            .nav-tabs { width: 100%; justify-content: center; }
+            .nav-tab { padding: 6px 10px; font-size: 0.8rem; }
+            .mushaf-spread { padding: 10px; }
+            .mushaf-page { padding: 16px 12px; min-height: auto; }
+            .page-body { font-size: 1.25rem; line-height: 2.15; }
+            .audio-controls-row input { width: 100% !important; min-width: 0 !important; }
+            .audio-controls-row .btn { flex: 1; }
+            .chat-window { height: 88vh; max-height: none; border-radius: 14px; }
+            #fab-mutashabihat { bottom: 14px; left: 14px; padding: 11px 18px; font-size: 0.92rem; }
+        }
+
         /* ====== طباعة PDF فاخرة للملاحظات مع علامة مائية ====== */
         @media print {
             @page {
@@ -636,6 +722,34 @@
                 </div>
             </div>
 
+            <!-- شريط تلاوة الشيخ (تشغيل داخل الصفحة أو فتح في تبويب جديد) -->
+            <div class="audio-player-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                    <div style="font-weight:800; color:var(--burgundy-dark); font-size:0.95rem; display:flex; align-items:center; gap:8px;">
+                        <i class="fa-solid fa-headphones" style="color:var(--gold-main);"></i>
+                        <span>مشغّل التلاوة بصوت الشيخ</span>
+                    </div>
+                    <div id="saved-reciters-bar" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                </div>
+                <div class="audio-controls-row">
+                    <select id="reciter-surah-select" onchange="onReciterSurahChange(this.value)" style="padding:9px 12px; border:1.5px solid var(--border-color); border-radius:9px; font-family:'Tajawal',sans-serif; font-size:0.9rem; background:#fff; color:var(--text-dark); min-width:155px;">
+                        <option value="0">عام (كل السور)</option>
+                    </select>
+                    <input type="text" id="reciter-name-input" placeholder="اسم الشيخ (مثال: الحصري / الدوسري)" style="width:210px;">
+                    <input type="url" id="reciter-url-input" placeholder="رابط التلاوة (MP3 أو YouTube...)" style="flex:1; min-width:200px;">
+                    <button class="btn btn-primary btn-sm" onclick="playReciterInside()"><i class="fa-solid fa-play"></i> تشغيل هنا</button>
+                    <button class="btn btn-gold btn-sm" style="margin:0;" onclick="openReciterOutside()"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح بالخارج</button>
+                    <button class="btn btn-gold btn-sm" style="margin:0;" onclick="saveReciterLink()"><i class="fa-solid fa-bookmark"></i> حفظ للسورة</button>
+                </div>
+                <div id="audio-embed-box" class="audio-embed-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <span id="now-playing-label" style="font-weight:700; color:var(--burgundy-main); font-size:0.9rem;"></span>
+                        <button onclick="closeAudioEmbed()" style="background:none; border:none; color:var(--burgundy-dark); font-weight:700; cursor:pointer; font-size:0.9rem;">إغلاق المشغل ✕</button>
+                    </div>
+                    <div id="audio-embed-content"></div>
+                </div>
+            </div>
+
             <div class="mushaf-spread">
                 <div class="mushaf-page" id="mushaf-page-right">
                     <div class="page-header"><span id="r-surah">سورة الفاتحة</span><span id="r-juz">الجزء 1</span></div>
@@ -814,6 +928,27 @@
     </div>
 </div>
 
+
+<!-- نافذة إضافة تلاوة شيخ لسورة محددة -->
+<div id="reciter-modal" class="modal-overlay">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="reciter-modal-title" style="color:var(--burgundy-dark);">إضافة تلاوة بصوت شيخ</h3>
+            <button onclick="document.getElementById('reciter-modal').style.display='none'" style="background:none; border:none; font-size:1.4rem; cursor:pointer;">&times;</button>
+        </div>
+        <input type="hidden" id="reciter-surah-num">
+        <div class="input-group">
+            <label>اسم الشيخ</label>
+            <input type="text" id="modal-reciter-name" placeholder="مثال: الشيخ الحصري / ياسر الدوسري">
+        </div>
+        <div class="input-group">
+            <label>رابط التلاوة (YouTube أو MP3)</label>
+            <input type="url" id="modal-reciter-url" placeholder="https://...">
+        </div>
+        <button class="btn btn-primary" onclick="saveSurahReciter()">حفظ التلاوة لهذه السورة</button>
+    </div>
+</div>
+
 <script>
     // ====== دوال التخزين المحلي الآمنة (تمنع التعليق في المتصفحات المقيدة أو file://) ======
     function safeGetStorage(key, fallback) {
@@ -848,6 +983,7 @@
     let allSurahs = [];
     let currentRightPage = 1;
     let userLessons = safeGetStorage('mishkah_lessons', {});
+    let surahReciters = safeGetStorage('mishkah_surah_reciters', {});
     let userNotes = safeGetStorage('mishkah_notes', []);
     let userWird = safeGetStorage('mishkah_wird', []);
     let chatHistory = [];
@@ -892,8 +1028,135 @@
         document.getElementById('auth-screen').style.display = 'flex';
     }
 
+
+    // ====== مشغّل التلاوة بصوت الشيخ (داخل الصفحة أو بالخارج) ======
+    let savedReciters = safeGetStorage('mishkah_reciters', []);
+
+    function getYouTubeEmbedUrl(url) {
+        try {
+            const u = new URL(url);
+            let id = null;
+            if (u.hostname.includes('youtu.be')) {
+                id = u.pathname.slice(1).split('/')[0];
+            } else if (u.hostname.includes('youtube.com')) {
+                if (u.searchParams.get('v')) id = u.searchParams.get('v');
+                else if (u.pathname.startsWith('/embed/')) id = u.pathname.split('/embed/')[1].split('/')[0];
+                else if (u.pathname.startsWith('/shorts/')) id = u.pathname.split('/shorts/')[1].split('/')[0];
+            }
+            if (id) return `https://www.youtube.com/embed/${id}?rel=0`;
+        } catch (e) {}
+        return null;
+    }
+
+    function playReciterInside(customName, customUrl) {
+        const name = (customName !== undefined ? customName : document.getElementById('reciter-name-input').value).trim() || 'تلاوة قرآنية';
+        const url = (customUrl !== undefined ? customUrl : document.getElementById('reciter-url-input').value).trim();
+        if (!url) {
+            alert('يرجى وضع رابط التلاوة أولاً.');
+            return;
+        }
+        const box = document.getElementById('audio-embed-box');
+        const label = document.getElementById('now-playing-label');
+        const holder = document.getElementById('audio-embed-content');
+
+        label.textContent = 'جاري التشغيل: ' + name;
+        box.classList.add('active');
+
+        const ytEmbed = getYouTubeEmbedUrl(url);
+        if (ytEmbed) {
+            const isLocalFile = window.location.protocol === 'file:';
+            const notice = isLocalFile
+                ? `<div style="background:#fbf5e9; border:1px solid var(--gold-main); color:var(--burgundy-dark); padding:10px 14px; border-radius:9px; margin-bottom:10px; font-size:0.86rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <span><i class="fa-solid fa-circle-info"></i> يوتيوب لا يشغّل الفيديو داخل صفحة مفتوحة محلياً من الجهاز (file://). ارفعي الملف على GitHub Pages أو افتحيه مباشرة:</span>
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square"></i> تشغيل في YouTube</a>
+                   </div>`
+                : `<div style="margin-top:8px; text-align:left;">
+                    <a href="${url}" target="_blank" rel="noopener noreferrer" style="font-size:0.84rem; color:var(--burgundy-main); font-weight:700; text-decoration:none;"><i class="fa-solid fa-arrow-up-right-from-square"></i> لو لم يشتغل الفيديو هنا اضغطي للفتح في YouTube</a>
+                   </div>`;
+            holder.innerHTML = (isLocalFile ? notice : '') + `<iframe src="${ytEmbed}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>` + (!isLocalFile ? notice : '');
+        } else if (/\.(mp3|m4a|ogg|wav)(\?.*)?$/i.test(url)) {
+            holder.innerHTML = `<audio controls autoplay src="${url}"></audio>`;
+        } else {
+            holder.innerHTML = `<iframe src="${url}" allow="autoplay"></iframe>`;
+        }
+    }
+
+    function openReciterOutside() {
+        const url = document.getElementById('reciter-url-input').value.trim();
+        if (!url) {
+            alert('يرجى وضع رابط التلاوة أولاً.');
+            return;
+        }
+        window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function closeAudioEmbed() {
+        document.getElementById('audio-embed-box').classList.remove('active');
+        document.getElementById('audio-embed-content').innerHTML = '';
+    }
+
+    function onReciterSurahChange(val) {
+        const num = parseInt(val, 10) || 0;
+        if (num > 0) {
+            showRecitersForSurah(num);
+        } else {
+            renderSavedReciters();
+        }
+    }
+
+    function saveReciterLink() {
+        const name = document.getElementById('reciter-name-input').value.trim() || 'شيخ';
+        const url = document.getElementById('reciter-url-input').value.trim();
+        const surahNum = parseInt(document.getElementById('reciter-surah-select')?.value || '0', 10);
+        if (!url) {
+            alert('يرجى وضع رابط التلاوة أولاً.');
+            return;
+        }
+        if (surahNum > 0) {
+            if (!surahReciters[surahNum]) surahReciters[surahNum] = [];
+            surahReciters[surahNum].unshift({ name, url });
+            safeSetStorage('mishkah_surah_reciters', surahReciters);
+            showRecitersForSurah(surahNum);
+            renderSurahs();
+        } else {
+            savedReciters.unshift({ name, url });
+            safeSetStorage('mishkah_reciters', savedReciters);
+            renderSavedReciters();
+        }
+    }
+
+    function deleteReciterLink(idx, e) {
+        if (e) e.stopPropagation();
+        savedReciters.splice(idx, 1);
+        safeSetStorage('mishkah_reciters', savedReciters);
+        renderSavedReciters();
+    }
+
+    function loadSavedReciter(idx) {
+        const r = savedReciters[idx];
+        if (!r) return;
+        document.getElementById('reciter-name-input').value = r.name;
+        document.getElementById('reciter-url-input').value = r.url;
+        playReciterInside(r.name, r.url);
+    }
+
+    function renderSavedReciters() {
+        const bar = document.getElementById('saved-reciters-bar');
+        if (!bar) return;
+        if (!savedReciters.length) {
+            bar.innerHTML = '';
+            return;
+        }
+        bar.innerHTML = savedReciters.map((r, i) => `
+            <span class="reciter-chip" onclick="loadSavedReciter(${i})" title="تشغيل ${r.name}">
+                <i class="fa-solid fa-volume-high"></i> ${r.name}
+                <button onclick="deleteReciterLink(${i}, event)" title="حذف">✕</button>
+            </span>`).join('');
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
         loadApiSettingsUI();
+        renderSavedReciters();
         renderNotes();
         renderWird();
         const saved = safeGetStorage('mishkah_user', null);
@@ -918,7 +1181,12 @@
                 const data = await res.json();
                 allSurahs = data.data || [];
                 const sel = document.getElementById('mushaf-surah-jump');
-                sel.innerHTML = allSurahs.map(s => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join('');
+                const recSel = document.getElementById('reciter-surah-select');
+                const optionsHtml = allSurahs.map(s => `<option value="${s.number}">${s.number}. ${s.name}</option>`).join('');
+                sel.innerHTML = optionsHtml;
+                if (recSel) {
+                    recSel.innerHTML = '<option value="0">عام (كل السور)</option>' + optionsHtml;
+                }
                 renderSurahs();
             } catch (e) {
                 console.error(e);
@@ -939,7 +1207,74 @@
     }
     function changeSpread(delta) { goToSpread(currentRightPage + delta); }
 
+
+    function openReciterModal(num, name) {
+        document.getElementById('reciter-surah-num').value = num;
+        document.getElementById('reciter-modal-title').textContent = `إضافة تلاوة لـ ${name}`;
+        document.getElementById('modal-reciter-name').value = '';
+        document.getElementById('modal-reciter-url').value = '';
+        document.getElementById('reciter-modal').style.display = 'flex';
+    }
+
+    function saveSurahReciter() {
+        const num = document.getElementById('reciter-surah-num').value;
+        const name = document.getElementById('modal-reciter-name').value.trim() || 'تلاوة شيخ';
+        const url = document.getElementById('modal-reciter-url').value.trim();
+        if (!url) return;
+        if (!surahReciters[num]) surahReciters[num] = [];
+        surahReciters[num].push({ name, url });
+        safeSetStorage('mishkah_surah_reciters', surahReciters);
+        document.getElementById('reciter-modal').style.display = 'none';
+        renderSurahs();
+        showRecitersForSurah(num);
+    }
+
+    function deleteSurahReciter(num, i) {
+        surahReciters[num].splice(i, 1);
+        safeSetStorage('mishkah_surah_reciters', surahReciters);
+        renderSurahs();
+        showRecitersForSurah(num);
+    }
+
+    function openSurahAndPlay(surahNum, recIdx) {
+        const r = (surahReciters[surahNum] || [])[recIdx];
+        switchView('view-mushaf', document.querySelectorAll('.nav-tab')[0]);
+        jumpToSurah(surahNum);
+        if (r) {
+            document.getElementById('reciter-name-input').value = r.name;
+            document.getElementById('reciter-url-input').value = r.url;
+            playReciterInside(r.name, r.url);
+        }
+    }
+
+    function playSurahReciterChip(surahNum, i) {
+        const r = (surahReciters[surahNum] || [])[i];
+        if (!r) return;
+        document.getElementById('reciter-name-input').value = r.name;
+        document.getElementById('reciter-url-input').value = r.url;
+        playReciterInside(r.name, r.url);
+    }
+
+    function showRecitersForSurah(surahNum) {
+        const bar = document.getElementById('saved-reciters-bar');
+        if (!bar) return;
+        const list = surahReciters[surahNum] || [];
+        const globalChips = savedReciters.map((r, i) => `
+            <span class="reciter-chip" onclick="loadSavedReciter(${i})" title="تشغيل ${r.name}">
+                <i class="fa-solid fa-volume-high"></i> ${r.name}
+                <button onclick="deleteReciterLink(${i}, event)" title="حذف">✕</button>
+            </span>`).join('');
+        const surahChips = list.map((r, i) => `
+            <span class="reciter-chip" style="background:#f3e1bd;" onclick="playSurahReciterChip(${surahNum}, ${i})" title="تشغيل ${r.name} لهذه السورة">
+                <i class="fa-solid fa-headphones"></i> ${r.name}
+            </span>`).join('');
+        bar.innerHTML = surahChips + globalChips;
+    }
+
     async function jumpToSurah(surahNum) {
+        const recSel = document.getElementById('reciter-surah-select');
+        if (recSel) recSel.value = surahNum;
+        showRecitersForSurah(surahNum);
         try {
             const res = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}`);
             const data = await res.json();
@@ -986,7 +1321,8 @@
         searchMutashabihat();
     }
 
-    // ====== السور والدروس ======
+    // ====== السور والدروس والتلاوات ======
+
     function renderSurahs() {
         const q = normalizeArabic(document.getElementById('surah-filter').value);
         const grid = document.getElementById('surahs-grid');
@@ -994,10 +1330,19 @@
             .filter(s => normalizeArabic(s.name).includes(q) || s.number.toString() === q)
             .map(s => {
                 const lessons = userLessons[s.number] || [];
+                const recs = surahReciters[s.number] || [];
                 const chips = lessons.map((l, i) => `
                     <div class="lesson-chip">
-                        <a href="${l.url}" target="_blank">${l.title}</a>
+                        <a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.title}</a>
                         <button onclick="deleteLesson(${s.number}, ${i})" style="background:none;border:none;color:#999;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
+                    </div>`).join('');
+                const recChips = recs.map((r, i) => `
+                    <div class="lesson-chip" style="background:#fbf5e9; border-color:var(--gold-main);">
+                        <a href="javascript:void(0)" onclick="openSurahAndPlay(${s.number}, ${i})" title="تشغيل التلاوة داخل المصحف">
+                            <i class="fa-solid fa-headphones" style="color:var(--gold-main); margin-left:4px;"></i>${r.name}
+                        </a>
+                        <a href="${r.url}" target="_blank" rel="noopener noreferrer" title="فتح بالخارج" style="flex:0; color:var(--burgundy-main); margin:0 6px;"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+                        <button onclick="deleteSurahReciter(${s.number}, ${i})" style="background:none;border:none;color:#999;cursor:pointer;"><i class="fa-solid fa-trash"></i></button>
                     </div>`).join('');
                 return `
                     <div class="surah-card">
@@ -1009,11 +1354,13 @@
                                     <div class="s-meta">${s.revelationType === 'Meccan' ? 'مكية' : 'مدنية'} • ${s.numberOfAyahs} آية</div>
                                 </div>
                             </div>
-                            ${chips || '<p style="font-size:0.82rem;color:var(--text-muted);">لا توجد دروس مضافة بعد.</p>'}
+                            ${recChips}
+                            ${chips || (!recChips ? '<p style="font-size:0.82rem;color:var(--text-muted);">لا توجد دروس أو تلاوات مضافة بعد.</p>' : '')}
                         </div>
-                        <div class="surah-actions">
+                        <div class="surah-actions" style="flex-wrap:wrap;">
                             <button class="btn btn-primary btn-sm" style="flex:1;" onclick="switchView('view-mushaf', document.querySelectorAll('.nav-tab')[0]); jumpToSurah(${s.number});">فتح في المصحف</button>
-                            <button class="btn btn-gold btn-sm" style="margin:0;" onclick="openLessonModal(${s.number}, '${s.name}')">+ درس</button>
+                            <button class="btn btn-gold btn-sm" style="margin:0;" onclick="openLessonModal(${s.number}, '${s.name.replace(/'/g, '')}')">+ درس</button>
+                            <button class="btn btn-gold btn-sm" style="margin:0;" onclick="openReciterModal(${s.number}, '${s.name.replace(/'/g, '')}')">+ تلاوة</button>
                         </div>
                     </div>`;
             }).join('');
